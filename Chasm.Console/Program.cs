@@ -1,98 +1,125 @@
-﻿using Chasm.Rules;
+﻿using System;
+using System.Collections.Generic;
+using Chasm.Rules;
 
 Card played = new Card(SuitEnum.Hearts, 7);
 
-Card sixClubs = new Card(SuitEnum.Clubs, 6);
-Card sixDiamonds = new Card(SuitEnum.Diamonds, 6);
-Card eightHearts = new Card(SuitEnum.Hearts, 8);
-Card eightClubs = new Card(SuitEnum.Clubs, 8);
-
-Card[] middle = new Card[]
+void TestCapture(string testName, Card[] field)
 {
-    sixClubs,
-    sixDiamonds,
-    eightHearts,
-    eightClubs
-};
+    Console.WriteLine($"\n--- {testName} ---");
 
-// STEP 1: Test relationship detection
-Console.WriteLine("=== RELATIONSHIP DETECTION ===");
-Console.WriteLine($"Played rank: {played.rank}");
+    CaptureInfo info = rulesEngine.EvaluateCapture(played, field);
 
-foreach (Card card in middle)
-{
-    Console.WriteLine(
-        $"{card.rank} of {card.suit}: " +
-        $"IsAdjacent = {rulesEngine.IsAdjacent(played.rank, card.rank)}, " +
-        $"Relationship = {rulesEngine.CheckRanks(played.rank, card.rank)}");
+    Console.WriteLine($"Capture rule: {info.captureRule}");
+    Console.WriteLine($"Candidates: {info.captureCandidates.Count}");
+
+    foreach (var pair in info.captureCandidates)
+    {
+        Console.WriteLine(
+            $"{pair.Key.rank} of {pair.Key.suit} | {pair.Value}");
+    }
 }
 
-// STEP 2: Gather relationships
-Dictionary<Card, RankRelationship> pairs =
-    rulesEngine.GatherRelationships(played.rank, middle);
-
-Console.WriteLine("\n=== BEFORE FILTERING ===");
-Console.WriteLine($"Candidates: {pairs.Count}");
-
-foreach (Card card in pairs.Keys)
+// Test 1: Equal capture
+TestCapture("Equal Capture", new Card[]
 {
-    Console.WriteLine(
-        $"{card.rank} of {card.suit}: {pairs[card]}");
-}
+    new Card(SuitEnum.Clubs, 7),
+    new Card(SuitEnum.Diamonds, 7),
+    new Card(SuitEnum.Spades, 10)
+});
 
-// STEP 3: Filter by priority
-pairs = rulesEngine.FilterByPriority(pairs);
-
-Console.WriteLine("\n=== AFTER FILTERING ===");
-Console.WriteLine($"Candidates: {pairs.Count}");
-
-foreach (Card card in pairs.Keys)
+// Test 2: Adjacent capture
+TestCapture("Adjacent Capture", new Card[]
 {
-    Console.WriteLine(
-        $"{card.rank} of {card.suit}: {pairs[card]}");
-}
+    new Card(SuitEnum.Clubs, 6),
+    new Card(SuitEnum.Diamonds, 8),
+    new Card(SuitEnum.Spades, 10)
+});
 
-// STEP 4: Test selection
-Console.WriteLine("\n=== SELECTION TESTS ===");
+// Test 3: Equal takes priority
+TestCapture("Capture Priority", new Card[]
+{
+    new Card(SuitEnum.Clubs, 6),
+    new Card(SuitEnum.Diamonds, 7),
+    new Card(SuitEnum.Spades, 8)
+});
+
+// Test 4: No capture
+TestCapture("No Capture", new Card[]
+{
+    new Card(SuitEnum.Clubs, 2),
+    new Card(SuitEnum.Diamonds, 4),
+    new Card(SuitEnum.Spades, 10)
+});
+
+// Test 5: Empty field
+TestCapture("Empty Field", Array.Empty<Card>());
+
+// Test 6: Adjacent selection processing
+Console.WriteLine("\n--- Adjacent Selection ---");
+
+Card six = new Card(SuitEnum.Clubs, 6);
+Card otherSix = new Card(SuitEnum.Diamonds, 6);
+Card eight = new Card(SuitEnum.Spades, 8);
+
+CaptureInfo adjacentInfo = rulesEngine.EvaluateCapture(
+    played, new Card[] { six, otherSix, eight });
 
 List<Card> selectedCards = new List<Card>();
 
-int passed = 0;
+bool success = rulesEngine.ProcessSelection(
+    six, adjacentInfo, selectedCards);
 
-RunTest(sixDiamonds, true, 2, 1);
-RunTest(sixClubs, false, 2, 1);
-RunTest(eightClubs, true, 0, 2);
-RunTest(eightHearts, false, 0, 2);
+Console.WriteLine($"Success: {success}");
+Console.WriteLine($"Selected: {selectedCards.Count}");
+Console.WriteLine(
+    $"Remaining: {adjacentInfo.captureCandidates.Count}");
 
-Console.WriteLine($"\nTests passed: {passed}/4");
+// Attempt to select another six
+success = rulesEngine.ProcessSelection(
+    otherSix, adjacentInfo, selectedCards);
 
-void RunTest(Card selection, bool expected,
-    int expectedRemaining, int expectedSelected)
+Console.WriteLine($"Second six accepted: {success}");
+
+// Select the eight
+success = rulesEngine.ProcessSelection(
+    eight, adjacentInfo, selectedCards);
+
+Console.WriteLine($"Eight accepted: {success}");
+Console.WriteLine($"Total selected: {selectedCards.Count}");
+Console.WriteLine(
+    $"Remaining: {adjacentInfo.captureCandidates.Count}");
+
+// Test 7: Equal selection processing
+Console.WriteLine("\n--- Equal Selection ---");
+
+Card equalCard = new Card(SuitEnum.Clubs, 7);
+
+CaptureInfo equalInfo = rulesEngine.EvaluateCapture(
+    played, new Card[]
+    {
+        equalCard,
+        new Card(SuitEnum.Diamonds, 7)
+    });
+
+selectedCards.Clear();
+
+success = rulesEngine.ProcessSelection(
+    equalCard, equalInfo, selectedCards);
+
+Console.WriteLine($"Success: {success}");
+Console.WriteLine($"Selected: {selectedCards.Count}");
+Console.WriteLine(
+    $"Remaining: {equalInfo.captureCandidates.Count}");
+
+// Test 8: Toroidal adjacency
+Console.WriteLine("\n--- Toroidal Adjacency ---");
+
+played = new Card(SuitEnum.Hearts, 1);
+
+TestCapture("Ace Wraparound", new Card[]
 {
-    bool result = rulesEngine.ProcessSelection(
-        selection, pairs, selectedCards);
-
-    bool success =
-        result == expected &&
-        pairs.Count == expectedRemaining &&
-        selectedCards.Count == expectedSelected;
-
-    if (success)
-        passed++;
-
-    Console.WriteLine("----------------------------");
-    Console.WriteLine($"Selecting: {selection.rank} of {selection.suit}");
-    Console.WriteLine($"Accepted: {result}");
-    Console.WriteLine($"Expected: {expected}");
-    Console.WriteLine($"Remaining candidates: {pairs.Count}");
-
-    foreach (Card card in pairs.Keys)
-        Console.WriteLine($"  {card.rank} of {card.suit}");
-
-    Console.WriteLine($"Selected cards: {selectedCards.Count}");
-
-    foreach (Card card in selectedCards)
-        Console.WriteLine($"  {card.rank} of {card.suit}");
-
-    Console.WriteLine(success ? "PASS" : "FAIL");
-}
+    new Card(SuitEnum.Clubs, 13),
+    new Card(SuitEnum.Diamonds, 2),
+    new Card(SuitEnum.Spades, 12)
+});

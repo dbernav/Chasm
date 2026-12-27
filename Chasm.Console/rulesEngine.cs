@@ -6,8 +6,14 @@ public enum RankRelationship {NONE = 0, EQUAL = 1, ADJACENT = 2}
 
 public readonly struct CaptureInfo
 {
-        static readonly RankRelationship captureRule;
-        static readonly Dictionary<Card, RankRelationship> captureCandidates;
+        public readonly RankRelationship captureRule;
+        public readonly Dictionary<Card, RankRelationship> captureCandidates;
+
+    public CaptureInfo(RankRelationship rule, Dictionary<Card, RankRelationship> candidates)
+    {
+        captureRule = rule;
+        captureCandidates = candidates;    
+    }
 }
 
 namespace Chasm.Rules
@@ -112,7 +118,7 @@ namespace Chasm.Rules
         }
 
         //processes equal cards in selection
-        public static bool ProcessEqualSelection(
+        public static void ProcessEqualSelection(
             Card selection, Dictionary<Card, RankRelationship> pairs,
             List<Card> selectedCards
         )
@@ -123,8 +129,37 @@ namespace Chasm.Rules
 
         public static CaptureInfo EvaluateCapture(Card played, Card[] field)
         {
-            
+            Dictionary<Card, RankRelationship> pairs = GatherRelationships(played.rank, field);
+            pairs = FilterByPriority(pairs);
+
+            CaptureInfo candidates = new CaptureInfo(pairs.Values.FirstOrDefault(), pairs);
+            return candidates;
         }
+
+       public static bool ProcessSelection(
+            Card selection,
+            CaptureInfo captureInfo,
+            List<Card> selectedCards)
+            {
+                Dictionary<Card, RankRelationship> pairs = captureInfo.captureCandidates;
+
+                switch (captureInfo.captureRule)
+                {
+                    case RankRelationship.EQUAL:
+                        if (pairs.Count == 0)
+                            return false;
+
+                        ProcessEqualSelection(selection, pairs, selectedCards);
+                        return true;
+
+                    case RankRelationship.ADJACENT:
+                        return ProcessAdjacentSelection(
+                            selection, pairs, selectedCards);
+
+                    default:
+                        return false;
+                }
+}
 
         // return true if player wins round
         public static bool CompareScore(int[] playerScores, int[] opponentScores)
