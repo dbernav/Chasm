@@ -4,7 +4,6 @@ using Chasm.Rules;
 
 public class Deck
 {
-    private const int DECK_SIZE = 52;
     private List<Card> mDeck = new List<Card>();
 
     public Deck()
@@ -27,7 +26,6 @@ public class Deck
     {
         mDeck.Clear();
 
-        // TODO: Generate 52 unique cards.
         for (int i = 1; i < 5; ++i)
         {
             for (int j = 1; j < 14; ++j)
