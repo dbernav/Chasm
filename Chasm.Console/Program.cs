@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Chasm;
 using Chasm.Rules;
 
 Deck deck = new Deck();
@@ -17,7 +18,7 @@ List<Card> unshuffled = new();
 
 while (!deck.IsEmpty())
 {
-    unshuffled.Add(deck.TakeCard()!);
+    unshuffled.Add(deck.DrawCard()!);
 }
 
 deck.InitializeDeck();
@@ -29,7 +30,7 @@ List<Card> shuffled = new();
 
 while (!deck.IsEmpty())
 {
-    Card card = deck.TakeCard()!;
+    Card card = deck.DrawCard()!;
     shuffled.Add(card);
 
     Console.WriteLine($"{card.rank} of {card.suit}");
@@ -45,4 +46,4 @@ Console.WriteLine($"Unique Cards: {shuffledOrder.Distinct().Count()}");
 Console.WriteLine($"Order Changed: {!originalOrder.SequenceEqual(shuffledOrder)}");
 Console.WriteLine($"Contents Preserved: {originalOrder.ToHashSet().SetEquals(shuffledOrder)}");
 Console.WriteLine($"Deck Empty: {deck.IsEmpty()}");
-Console.WriteLine($"Empty Draw Returns Null: {deck.TakeCard() == null}");
+Console.WriteLine($"Empty Draw Returns Null: {deck.DrawCard() == null}");

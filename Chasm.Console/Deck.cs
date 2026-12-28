@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Chasm.Rules;
 
+namespace Chasm;
 public class Deck
 {
     private List<Card> mDeck = new List<Card>();
@@ -50,7 +51,7 @@ public class Deck
         }
     }
 
-    public Card? TakeCard()
+    public static Card? DrawCard()
     {
         if (IsEmpty())
         {
