@@ -51,7 +51,7 @@ public class Deck
         }
     }
 
-    public static Card? DrawCard()
+    public Card? DrawCard()
     {
         if (IsEmpty())
         {
